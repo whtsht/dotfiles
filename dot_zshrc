@@ -9,8 +9,13 @@ SAVEHIST=1000
 bindkey -e
 
 zstyle :compinstall filename "$HOME/.zshrc"
-autoload -Uz compinit
-compinit
+
+source /usr/share/zsh/plugins/zsh-autocomplete/zsh-autocomplete.plugin.zsh
+# https://github.com/marlonrichert/zsh-autocomplete/issues/907
+if [[ -f ~/.cache/zsh/zasync/zasync ]]; then
+  unfunction zasync 2>/dev/null
+  autoload -Uz ~/.cache/zsh/zasync/zasync
+fi
 
 export PATH="$PATH:$HOME/.local/bin"
 
@@ -20,8 +25,8 @@ export PATH="$HOME/.local/share/pnpm/bin:$PATH"
 export EDITOR="nvim"
 export BROWSER="zen"
 
-alias l="exa"
-alias la="exa -a"
+alias l="eza"
+alias la="eza -a"
 alias c="claude"
 alias cr="claude --resume"
 alias u="cd .."
@@ -40,6 +45,14 @@ alias nbc="nb notebook current"
 alias nbu="nb use"
 alias nbl="nb list"
 alias nbd="nb delete"
+
+pipe-to-clipboard() {
+  [[ -z $BUFFER ]] && return
+  BUFFER+=" | wl-copy"
+}
+zle -N pipe-to-clipboard
+bindkey '^X^Y' pipe-to-clipboard
+
 nbe() {
     local id
     id=$(nb list --no-color | fzf | sed 's/\[\([0-9]*\)\].*/\1/')
@@ -70,12 +83,17 @@ export PATH="$HOME/go/bin:$PATH"
 export WASI_SDK_PATH="/opt/wasi-sdk"
 alias cc_wasi="${WASI_SDK_PATH}/bin/clang --sysroot=${WASI_SDK_PATH}/share/wasi-sysroot"
 
-# pnpm
 export PNPM_HOME="$HOME/.local/share/pnpm"
 case ":$PATH:" in
   *":$PNPM_HOME:"*) ;;
   *) export PATH="$PNPM_HOME:$PATH" ;;
 esac
-# pnpm end
 
 eval "$(rbenv init - --no-rehash zsh)"
+
+if [[ -n $KITTY_WINDOW_ID ]]; then
+  _kitty_lastcmd_file="${XDG_RUNTIME_DIR:-/tmp}/kitty-lastcmd-${KITTY_WINDOW_ID}"
+  _kitty_save_lastcmd() { print -r -- "$1" >| "$_kitty_lastcmd_file"; }
+  autoload -Uz add-zsh-hook
+  add-zsh-hook preexec _kitty_save_lastcmd
+fi
