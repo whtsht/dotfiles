@@ -25,26 +25,28 @@ export PATH="$HOME/.local/share/pnpm/bin:$PATH"
 export EDITOR="nvim"
 export BROWSER="zen"
 
-alias l="eza"
-alias la="eza -a"
-alias c="claude"
-alias cr="claude --resume"
-alias u="cd .."
-alias uu="cd ../.."
-alias uuu="cd ../../.."
-alias e="nvim"
-alias ef='nvim $(fzf)'
-alias t="tmux"
-alias h="herdr"
-alias p="pwd"
-alias m="tldr"
-alias rm="trash-put"
-alias nbn="nb notebooks"
-alias nba="nb add"
-alias nbc="nb notebook current"
-alias nbu="nb use"
-alias nbl="nb list"
-alias nbd="nb delete"
+l() { eza "$@"; }
+la() { eza -a "$@"; }
+u() { cd .. "$@"; }
+uu() { cd ../.. "$@"; }
+uuu() { cd ../../.. "$@"; }
+p() { pwd "$@"; }
+m() { tldr "$@"; }
+rm() { trash-put "$@"; }
+c() {
+  local dir="$HOME/.claude/projects/$(printf '%s' "${PWD:A}" | sed 's/[^a-zA-Z0-9]/-/g')"
+  if find "$dir" -maxdepth 1 -name '*.jsonl' 2>/dev/null | grep -q .; then
+    claude -c "$@"
+  else
+    claude "$@"
+  fi
+}
+cr() { claude --resume "$@"; }
+cl() { claude "$@"; }
+e() { nvim "$@"; }
+ef() { nvim $(fzf) "$@"; }
+h() { herdr "$@"; }
+compdef l=eza la=eza rm=trash-put e=nvim
 
 pipe-to-clipboard() {
   [[ -z $BUFFER ]] && return
@@ -52,12 +54,6 @@ pipe-to-clipboard() {
 }
 zle -N pipe-to-clipboard
 bindkey '^X^Y' pipe-to-clipboard
-
-nbe() {
-    local id
-    id=$(nb list --no-color | fzf | sed 's/\[\([0-9]*\)\].*/\1/')
-    [[ -n "$id" ]] && nb edit "$id"
-}
 
 function _ghq_fzf_cd() {
   setopt localoptions pipefail
@@ -81,7 +77,8 @@ export PATH="$WASMTIME_HOME/bin:$PATH"
 export PATH="$HOME/go/bin:$PATH"
 
 export WASI_SDK_PATH="/opt/wasi-sdk"
-alias cc_wasi="${WASI_SDK_PATH}/bin/clang --sysroot=${WASI_SDK_PATH}/share/wasi-sysroot"
+cc_wasi() { "$WASI_SDK_PATH/bin/clang" --sysroot="$WASI_SDK_PATH/share/wasi-sysroot" "$@"; }
+compdef cc_wasi=clang
 
 export PNPM_HOME="$HOME/.local/share/pnpm"
 case ":$PATH:" in
